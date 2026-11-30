@@ -1,12 +1,11 @@
-const fs = require('fs')
-
-const emergencyLabel = process.env.EMERGENCY_LABEL || 'emergency';
+import fs from 'node:fs';
 
 /**
  * @param {import('probot').Probot} app
  */
-module.exports = (app) => {
+export default function (app) {
   //console.log("Yay! The app was loaded!");
+  const emergencyLabel = process.env.EMERGENCY_LABEL || 'emergency';
 
   // Resolve this app's own bot login once per process via GitHub App self-introspection.
   // Used by isAuthorized to allowlist exactly the app's own bot (which legitimately
@@ -112,7 +111,7 @@ module.exports = (app) => {
           slackMessage = slackMessage.replace('#i',newIssue);
         }
         slackMessage = slackMessage.replace('#l',emergencyLabel);
-        const { WebClient, retryPolicies } = require('@slack/web-api');
+        const { WebClient, retryPolicies } = await import('@slack/web-api');
         
         // Read a token from the environment variables
         const token = process.env.SLACK_BOT_TOKEN;
@@ -243,9 +242,8 @@ module.exports = (app) => {
         repo: context.payload.repository.name,
         issue_number: context.payload.pull_request.number,
         labels: [emergencyLabel]
-      }).then(response => {
+      }).then(() => {
         console.log(`${emergencyLabel} label applied to PR: ${context.payload.pull_request.html_url}`);
-        newIssue = response.data.html_url;
       }).catch(error => {
         console.log(`Error applying ${emergencyLabel} label: ${error} to PR: ${context.payload.pull_request.html_url}`);
         errorsArray.push(error);
@@ -281,9 +279,8 @@ module.exports = (app) => {
         repo: context.payload.repository.name,
         issue_number: context.payload.issue.number,
         labels: [emergencyLabel]
-      }).then(response => {
+      }).then(() => {
         console.log(`${emergencyLabel} label applied to PR: ${context.payload.issue.pull_request.html_url}`);
-        newIssue = response.data.html_url;
       }).catch(error => {
         console.log(`Error applying ${emergencyLabel} label: ${error} to PR: ${context.payload.issue.pull_request.html_url}`);
         errorsArray.push(error);
@@ -302,7 +299,7 @@ module.exports = (app) => {
           await postUnauthorizedIssueComment(context)
         }
   });
-};
+}
 
 async function isAuthorized(login, org, octokit, getAppBotLogin) {
   // check if process.env.AUTHORIZED_TEAM  is defined

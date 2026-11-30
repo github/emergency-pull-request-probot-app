@@ -1,9 +1,9 @@
-const { suite } = require("uvu");
-const assert = require("uvu/assert");
-const { rejects } = require("node:assert/strict");
-const { createHmac, generateKeyPairSync } = require("node:crypto");
-const nock = require("nock").default;
-const { loadProbotEnv } = require("./credentials");
+import { suite } from "uvu";
+import * as assert from "uvu/assert";
+import { rejects } from "node:assert/strict";
+import { createHmac, generateKeyPairSync } from "node:crypto";
+import nock from "nock";
+import { loadProbotEnv } from "./credentials.js";
 
 const secretArn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:github-app-AbCdEf";
 const secret = {
@@ -56,7 +56,6 @@ test.before.each(() => {
   process.env.AWS_ACCESS_KEY_ID = "test-access-key";
   process.env.AWS_SECRET_ACCESS_KEY = "test-secret-key";
   nock.disableNetConnect();
-  delete require.cache[require.resolve("./handler")];
 });
 
 test.after.each(() => {
@@ -69,7 +68,6 @@ test.after.each(() => {
       process.env[name] = savedEnv[name];
     }
   }
-  delete require.cache[require.resolve("./handler")];
   assert.equal(pendingMocks, []);
 });
 
@@ -145,7 +143,7 @@ test("rejects absent, empty, whitespace-only, or non-string required fields", as
 test("initializes Lambda once for concurrent and warm invocations using secret credentials", async () => {
   process.env.GITHUB_APP_SECRET_ARN = secretArn;
   const request = secretResponse();
-  const { webhooks } = require("./handler");
+  const { webhooks } = await import("./handler.js?concurrent");
 
   const responses = await Promise.all([
     webhooks(webhookEvent(), {}),
@@ -158,7 +156,7 @@ test("initializes Lambda once for concurrent and warm invocations using secret c
 
 test("Lambda uses environment credentials and still verifies webhook signatures", async () => {
   Object.assign(process.env, secret, { GITHUB_APP_SECRET_ARN: secretArn });
-  const { webhooks } = require("./handler");
+  const { webhooks } = await import("./handler.js?environment");
 
   assert.is((await webhooks(webhookEvent(), {})).statusCode, 200);
   await rejects(webhooks(webhookEvent("wrong-webhook-secret"), {}), /signature/i);
@@ -167,7 +165,7 @@ test("Lambda uses environment credentials and still verifies webhook signatures"
 test("retries initialization on the next invocation after a secret lookup failure", async () => {
   process.env.GITHUB_APP_SECRET_ARN = secretArn;
   secretResponse({ __type: "AccessDeniedException", message: "Access denied" }, 400);
-  const { webhooks } = require("./handler");
+  const { webhooks } = await import("./handler.js?retry");
   await rejects(webhooks(webhookEvent(), {}), { name: "AccessDeniedException" });
 
   secretResponse();

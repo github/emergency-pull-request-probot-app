@@ -1,13 +1,13 @@
-const { suite } = require("uvu");
-const assert = require("uvu/assert");
-
-const nock = require("nock").default;
-nock.disableNetConnect();
-
-const {
+import { suite } from "uvu";
+import * as assert from "uvu/assert";
+import nock from "nock";
+import {
   Probot,
   ProbotOctokit,
-} = require("@probot/adapter-aws-lambda-serverless");
+} from "@probot/adapter-aws-lambda-serverless";
+import app from "./app.js";
+
+nock.disableNetConnect();
 
 const payloadPrLabeled = {
   loadName: "payloadPrLabeled",
@@ -300,26 +300,24 @@ const payloadNonMembershipResponse = {
   "state": "inactive"
 }
 
-// Unset EMERGENCY_LABEL before requiring ./app so the module-level
-// `process.env.EMERGENCY_LABEL || 'emergency'` fallback branch is exercised.
-// All tests use the literal 'emergency' value anyway, so behavior is unchanged.
-delete process.env.EMERGENCY_LABEL;
-const app = require("./app");
-
 /** @type {import('probot').Probot */
 let probot;
 const test = suite("app");
-test.before.each(() => {
+test.before.each(async () => {
   process.env.ISSUE_TITLE = 'Emergency PR Audit';
   process.env.ISSUE_BODY_FILE = 'issueBody.md';
   process.env.ISSUE_ASSIGNEES = 'tonyclifton,andykaufman';
-  process.env.EMERGENCY_LABEL = 'emergency';
+  delete process.env.EMERGENCY_LABEL;
   process.env.TRIGGER_STRING = 'emergency landing';
   process.env.SLACK_SIGNING_SECRET="fake-signing-secret";
   process.env.SLACK_BOT_TOKEN="xoxb-fake-bot-token";
   process.env.SLACK_CHANNEL_ID="fake-channel-id";
 
-  probot = new Probot({
+  probot = await createTestProbot();
+});
+
+async function createTestProbot() {
+  const instance = new Probot({
     // simple authentication as alternative to appId/privateKey
     githubToken: "test",
     // disable logs
@@ -335,8 +333,9 @@ test.before.each(() => {
       },
     }),
   });
-  probot.load(app);
-});
+  await instance.load(app);
+  return instance;
+}
 
 test.after.each(() => {
   nock.cleanAll();
@@ -1341,13 +1340,15 @@ test("receives issue_comment.created event, does nothing because trigger string 
   });
 });
 
-// This test exercises the truthy side of `process.env.EMERGENCY_LABEL || 'emergency'`
-// at module top-level by re-requiring app.js with EMERGENCY_LABEL set.
-test("loads app.js with EMERGENCY_LABEL env set", function () {
-  process.env.EMERGENCY_LABEL = 'emergency';
-  delete require.cache[require.resolve("./app")];
-  require("./app");
-  delete require.cache[require.resolve("./app")];
+test("applies the configured emergency label when the PR body contains the trigger", async () => {
+  process.env.EMERGENCY_LABEL = "urgent";
+  const configuredProbot = await createTestProbot();
+  const mock = nock("https://api.github.com")
+    .post("/repos/robandpdx/superbigmono/issues/1/labels", { labels: ["urgent"] })
+    .reply(200);
+
+  await configuredProbot.receive(payloadPrOpened);
+  mock.done();
 });
 
 function checkIssueRequest(requestBody) {

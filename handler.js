@@ -1,11 +1,11 @@
-const {
+import {
   createLambdaFunction,
   createProbot,
   ProbotOctokit,
-} = require("@probot/adapter-aws-lambda-serverless");
+} from "@probot/adapter-aws-lambda-serverless";
 
-const appFn = require("./");
-const { loadProbotEnv } = require("./credentials");
+import appFn from "./app.js";
+import { loadProbotEnv } from "./credentials.js";
 
 const Octokit = ProbotOctokit.defaults({
   userAgent: "emergency-pull-request-probot-app",
@@ -18,7 +18,7 @@ const Octokit = ProbotOctokit.defaults({
 
 let lambdaFunction;
 
-module.exports.webhooks = async (event, context) => {
+export async function webhooks(event, context) {
   if (!lambdaFunction) {
     lambdaFunction = loadProbotEnv()
       .then((env) => createLambdaFunction(appFn, {
@@ -31,4 +31,4 @@ module.exports.webhooks = async (event, context) => {
   }
 
   return (await lambdaFunction)(event, context);
-};
+}
