@@ -1,11 +1,11 @@
-const {
+import {
   SecretsManagerClient,
   GetSecretValueCommand,
-} = require("@aws-sdk/client-secrets-manager");
+} from "@aws-sdk/client-secrets-manager";
 
 const credentialNames = ["APP_ID", "WEBHOOK_SECRET", "PRIVATE_KEY"];
 
-async function loadProbotEnv(env = process.env) {
+export async function loadProbotEnv(env = process.env) {
   const missing = credentialNames.filter((name) => !env[name]);
   if (missing.length === 0 || !env.GITHUB_APP_SECRET_ARN) {
     return env;
@@ -47,5 +47,3 @@ async function loadProbotEnv(env = process.env) {
 
   return resolvedEnv;
 }
-
-module.exports = { loadProbotEnv };

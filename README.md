@@ -143,7 +143,7 @@ Subsequent deploys to the same stack to the default environment...
 
 ## Local setup
 
-Install dependencies
+Use Node.js 24 or later, matching the Lambda, Docker, and CI runtimes. Install dependencies:
 
 ```
 npm install
@@ -197,8 +197,8 @@ docker run \
 There are two options to debug locally.
 
 ### Debug via unit tests
-1. Intall nyc and mocha: `npm install -g nyc mocha`
-1. From the VSCode `RUN AND DEBUG` menu select `Mocha` and click the green arrow to start debugging.
+Run `npm test` to run the uvu suites and write coverage reports to `coverage/`.
+To debug the tests, select `Run tests` from the VS Code `RUN AND DEBUG` menu.
 
 ### Debug by launching probot locally and sending it a payload 
 

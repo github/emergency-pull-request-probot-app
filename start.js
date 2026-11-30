@@ -1,8 +1,8 @@
-const { run } = require("@probot/adapter-aws-lambda-serverless");
-const { config } = require("dotenv");
-const { loadProbotEnv } = require("./credentials");
+import { run } from "@probot/adapter-aws-lambda-serverless";
+import dotenv from "dotenv";
+import { loadProbotEnv } from "./credentials.js";
 
-config({ quiet: true });
+dotenv.config({ quiet: true });
 
 loadProbotEnv()
   .then((env) => run(process.argv, { env }))

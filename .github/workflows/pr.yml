@@ -26,8 +26,11 @@ jobs:
         cache: npm
     - run: npm ci
     - run: npm test
-    - uses: tintef/nyc-reporter-action@66a40cea2d02fdb0ac8fa045a7355cbbf9b991a1
+    - name: Post coverage summary
       if: ${{ !github.event.pull_request.head.repo.fork }}
-      with:
-        GITHUB_TOKEN: ${{ github.token }}
-        SKIP_COVERAGE_FOLDER: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        summary=$(npm exec -- c8 report --reporter=text-summary)
+        printf '```\n%s\n```\n' "$summary" | gh pr comment "$PR_NUMBER" --body-file -
